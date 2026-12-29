@@ -1,0 +1,63 @@
+# Google Cloud Build CI/CD pipeline for OpsPulse ADK Agent
+# Stages:
+#   1. Pre-merge / CI checks: Ruff static analysis + deterministic unit tests
+#   2. Automated Golden Evaluation Gate: ADK AgentEvaluator against evals/golden_evalset.json
+#   3. Governed Deployment: Deploy verified agent to Vertex AI Agent Runtime (Agent Engine)
+# Secrets are injected strictly from Google Cloud Secret Manager (zero hardcoded keys).
+
+substitutions:
+  _REGION: "us-central1"
+  _ENVIRONMENT: "staging"
+  _PAGER_SECRET_NAME: "opspulse-pager-webhook-token"
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+steps:
+  - id: "lint-and-unit-tests"
+    name: "python:3.12-slim"
+    entrypoint: "bash"
+    args:
+      - "-c"
+      - |
+        pip install --no-cache-dir -e ".[dev]"
+        ruff check opspulse tests run_local.py
+        pytest -v tests/test_opspulse_unit.py
+
+  - id: "golden-eval-gate"
+    name: "python:3.12-slim"
+    entrypoint: "bash"
+    env:
+      - "GOOGLE_GENAI_USE_VERTEXAI=True"
+      - "GOOGLE_CLOUD_PROJECT=${PROJECT_ID}"
+      - "GOOGLE_CLOUD_LOCATION=${_REGION}"
+      - "OPSPULSE_API_SECRET_NAME=${_PAGER_SECRET_NAME}"
+    secretEnv:
+      - "OPSPULSE_PAGER_TOKEN"
+    args:
+      - "-c"
+      - |
+        pip install --no-cache-dir -e ".[dev]"
+        adk eval opspulse evals/golden_evalset.json --config_file_path=evals/test_config.json
+
+  - id: "deploy-agent-runtime"
+    name: "python:3.12-slim"
+    entrypoint: "bash"
+    env:
+      - "GOOGLE_GENAI_USE_VERTEXAI=True"
+      - "GOOGLE_CLOUD_PROJECT=${PROJECT_ID}"
+      - "GOOGLE_CLOUD_LOCATION=${_REGION}"
+    args:
+      - "-c"
+      - |
+        pip install --no-cache-dir -e .
+        adk deploy agent_engine \
+          --project="${PROJECT_ID}" \
+          --region="${_REGION}" \
+          --staging_bucket="gs://${PROJECT_ID}-opspulse-staging-${_ENVIRONMENT}" \
+          opspulse
+
+availableSecrets:
+  secretManager:
+    - versionName: "projects/${PROJECT_ID}/secrets/${_PAGER_SECRET_NAME}/versions/latest"
+      env: "OPSPULSE_PAGER_TOKEN"
