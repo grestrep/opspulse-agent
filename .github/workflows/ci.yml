@@ -27,14 +27,10 @@ jobs:
       - name: Run Ruff static checks
         run: ruff check opspulse tests run_local.py
 
-      - name: Run deterministic AgentOps unit tests
-        run: pytest -v tests/test_opspulse_unit.py
-
-      - name: Run live ADK golden evaluation suite (when secrets are configured)
-        if: ${{ secrets.GEMINI_API_KEY != '' }}
+      - name: Run deterministic AgentOps unit tests and ADK eval gate
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: pytest -v tests/test_adk_eval.py
+        run: pytest -v tests/
 
   terraform-validate:
     name: Terraform Format & Validate
