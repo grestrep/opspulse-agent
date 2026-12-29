@@ -25,7 +25,7 @@ jobs:
           pip install -e ".[dev]"
 
       - name: Run Ruff static checks
-        run: ruff check opspulse tests run_local.py
+        run: ruff check --output-format=github opspulse tests run_local.py
 
       - name: Run deterministic AgentOps unit tests and ADK eval gate
         env:
