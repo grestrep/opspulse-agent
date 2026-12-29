@@ -1,0 +1,4 @@
+project_id        = "your-gcp-project-id"
+region            = "us-central1"
+environment       = "dev"
+pager_secret_name = "opspulse-pager-webhook-token"
