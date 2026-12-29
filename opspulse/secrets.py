@@ -40,7 +40,7 @@ def get_secret(
             client = _build_secret_manager_client()
             response = client.access_secret_version(request={"name": resource_name})
             return response.payload.data.decode("utf-8").strip()
-        except Exception as exc:  # pragma: no cover - requires live GCP Secret Manager
+        except Exception as exc:  # noqa: BLE001  # pragma: no cover - requires live GCP Secret Manager
             logger.warning(
                 "Secret Manager lookup failed; falling back to environment variable.",
                 extra={"event_type": "secret_fallback", "secret_name": secret_name, "error": str(exc)},

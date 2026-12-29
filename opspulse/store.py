@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -159,7 +159,7 @@ class SyntheticOpsStore:
 
     def create_incident(self, service_name: str, severity: str, summary: str) -> dict[str, Any]:
         """Persist a synthetic incident ticket and return its record."""
-        created_at = datetime.now(timezone.utc).isoformat()
+        created_at = datetime.now(UTC).isoformat()
         with self._connect() as conn:
             row = conn.execute("SELECT COUNT(*) AS cnt FROM incidents").fetchone()
             next_num = 1001 + int(row["cnt"] if row else 0)
@@ -184,7 +184,7 @@ class SyntheticOpsStore:
         reason: str,
     ) -> dict[str, Any]:
         """Persist an approved rollback execution audit entry."""
-        executed_at = datetime.now(timezone.utc).isoformat()
+        executed_at = datetime.now(UTC).isoformat()
         with self._connect() as conn:
             conn.execute(
                 "INSERT INTO rollbacks (service_name, from_version, target_version, reason, executed_at) VALUES (?, ?, ?, ?, ?)",

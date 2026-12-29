@@ -76,7 +76,7 @@ async def _persist_session_async(callback_context: Any) -> None:
             await callback_context.add_session_to_memory()
             outcome["status"] = "ok"
             outcome["summary"] = "Session persisted to long-term memory"
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             outcome["status"] = "error"
             outcome["summary"] = f"Async memory save skipped: {exc}"
             logger.warning(
@@ -96,9 +96,8 @@ async def auto_save_session_to_memory(callback_context: Any) -> None:
     )
     memory_service = getattr(invocation_ctx, "memory_service", None) if invocation_ctx else None
     if memory_service is None or not hasattr(callback_context, "add_session_to_memory"):
-        return None
+        return
 
     task = asyncio.create_task(_persist_session_async(callback_context))
     _BACKGROUND_MEMORY_TASKS.add(task)
     task.add_done_callback(_BACKGROUND_MEMORY_TASKS.discard)
-    return None

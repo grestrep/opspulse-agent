@@ -5,9 +5,10 @@ from __future__ import annotations
 import json
 import logging
 import time
+from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import datetime, timezone
-from typing import Any, Iterator
+from datetime import UTC, datetime
+from typing import Any
 
 from opspulse.config import load_config
 from opspulse.security import PIIRedactor
@@ -41,7 +42,7 @@ class RedactingJsonFormatter(logging.Formatter):
                 span_id = format(span_ctx.span_id, "016x")
 
         base_entry: dict[str, Any] = {
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "severity": record.levelname,
             "logger": record.name,
             "message": PIIRedactor.redact_text(record.getMessage()),
@@ -97,7 +98,7 @@ def configure_observability(
                     provider.add_span_processor(
                         BatchSpanProcessor(CloudTraceSpanExporter(project_id=cfg.project_id))
                     )
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001
                     logger.warning(
                         "Cloud Trace exporter unavailable; continuing with local tracer.",
                         extra={"event_type": "otel_init_warning", "metadata": {"error": str(exc)}},
